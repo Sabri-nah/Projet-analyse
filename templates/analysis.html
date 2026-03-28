@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>ADM | {{ title }}</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.css" />
+    <style>
+        /* Styles spécifiques pour l'analyse */
+        .analysis-card { 
+            background: var(--bg-light); 
+            padding: 25px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+            margin: 25px auto; 
+            max-width: 90%;
+            border: 1px solid var(--border-color);
+        }
+        
+        .analysis-card h3 {
+            color: var(--primary-green);
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            margin-top: 0;
+        }
+        
+        .note-box { 
+            margin-top: 20px; 
+            padding: 18px; 
+            border-left: 5px solid; 
+            background: linear-gradient(135deg, rgba(109, 179, 147, 0.08), rgba(139, 125, 107, 0.05));
+            font-style: italic;
+            border-radius: 6px;
+            line-height: 1.7;
+        }
+        .note-trends { border-color: var(--secondary-green); }
+        .note-regions { border-color: var(--accent-green); }
+        .note-projections { border-color: var(--primary-green); }
+    </style>
+</head>
+<body>
+    <!-- Barre de progression de lecture -->
+    <div class="reading-progress"></div>
+    
+    {% include 'header.html' %}
+
+    <div class="container">
+        <h1 style="text-align: center; margin: 30px 0;">{{ title }}</h1>
+
+        <div class="analysis-card">
+            {{ plot_html|safe }}
+            
+            {# Bloc de notes dynamique #}
+            <div class="note-box note-{{ analysis_type }}">
+                <strong>Note d'analyse :</strong>
+                {% if analysis_type == 'regions' %}
+                    Les comparaisons entre différentes régions du monde montrent des disparités significatives 
+                        en termes de taux de croissance démographique. L'Afrique affiche un taux de croissance nettement plus élevé (+550%) par 
+                        rapport à l'Europe (+35,8%) ou à l'Amérique du Nord (+127,9%). Ces différences sont influencées par des facteurs socio-économiques, 
+                        culturels et politiques qui varient d'une région à l'autre.
+                {% elif analysis_type == 'projections' %}
+                    Les projections présentées sont issues d’un modèle de régression linéaire basé sur les données historiques 
+                        de population mondiale. Ce modèle prolonge une tendance moyenne et ne prend pas en compte le ralentissement démographique observé dans certaines 
+                        régions. Les valeurs obtenues doivent donc être interprétées comme une tendance statistique et non comme une prévision démographique exacte.
+                {% else %}
+                    La population mondiale a connu une croissance exponentielle depuis 1950, 
+                    principalement due à la baisse du taux de mortalité grâce aux progrès sanitaires. Cependant, 
+                    le rapprochement progressif entre taux de natalité et taux de mortalité suggère un ralentissement de la croissance 
+                    démographique dans les décennies à venir.
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="analysis-card">
+            <h3>Données détaillées</h3>
+            <table id="dataTable" class="display responsive nowrap" style="width:100%">
+                <thead>
+                    <tr>
+                        {% if analysis_type == 'regions' %}
+                            <th>Région</th><th>Pop. 1950</th><th>Pop. 2023</th><th>Croissance (%)</th>
+                        {% elif analysis_type == 'projections' %}
+                            <th>Année</th><th>Population Prédite (Mrd)</th>
+                        {% else %}
+                            <th>Année</th><th>Population</th><th>Natalité</th><th>Mortalité</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for index, row in data.iterrows() %}
+                    <tr>
+                        {% if analysis_type == 'regions' %}
+                            <td>{{ row['region_name'] }}</td>
+                            <td>{{ "{:,.0f}".format(row['pop_1950']).replace(',', ' ') }}</td>
+                            <td>{{ "{:,.0f}".format(row['pop_2023']).replace(',', ' ') }}</td>
+                            <td><b>{{ "%.1f"|format(row['growth_rate']) }}%</b></td>
+                        {% elif analysis_type == 'projections' %}
+                            <td>{{ row['year']|int }}</td>
+                            <td><b>{{ "%.2f"|format(row['population']) }} Milliards</b></td>
+                        {% else %}
+                            <td>{{ row['year']|int }}</td>
+                            <td>{{ "{:,.0f}".format(row['total_population']).replace(',', ' ') }}</td>
+                            <td>{{ "%.2f"|format(row['birth_rate']) }}</td>
+                            <td>{{ "%.2f"|format(row['death_rate']) }}</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="actions">
+        <h3>Télécharger les données :</h3>
+        <a href="{{ url_for('analysis.export_analysis_csv', type=analysis_type) }}" class="btn"> CSV </a>
+        <a href="{{ url_for('analysis.export_analysis_excel', type=analysis_type) }}" class="btn"> Excel </a>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#dataTable').DataTable({
+                "language": { "url": "https://cdn.datatables.net/plug-ins/1.11.5/i18n/fr-FR.json" },
+                "pageLength": 10,
+                "order": [[0, "desc"]],
+                "responsive": true
+            });
+        });
+    </script>
+</body>
+</html>
